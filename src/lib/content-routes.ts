@@ -43,3 +43,15 @@ export function translatedPath(
     !peer.data.draft && peer.data.locale === target && peer.data.translationKey === entry.data.translationKey);
   return translation ? `/${target}/${kind}/${entrySlug(translation)}/` : undefined;
 }
+
+export type DatedEntry = RoutableEntry & { data: { publishedAt: Date } };
+
+/** Neighbours of `entry` among published posts in its locale, ordered by publishedAt (ties by id). */
+export function adjacentEntries<T extends DatedEntry>(entry: T, entries: T[]): { previous?: T; next?: T } {
+  const ordered = entries
+    .filter((peer) => !peer.data.draft && peer.data.locale === entry.data.locale)
+    .sort((a, b) => a.data.publishedAt.getTime() - b.data.publishedAt.getTime() || a.id.localeCompare(b.id));
+  const index = ordered.findIndex((peer) => peer.id === entry.id);
+  if (index < 0) return {};
+  return { previous: ordered[index - 1], next: ordered[index + 1] };
+}

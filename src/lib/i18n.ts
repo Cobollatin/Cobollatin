@@ -8,6 +8,8 @@ export const messages = {
     by: 'By', siteDescription: 'Cobollatin',
     localeLabel: 'Language', themeLabel: 'Switch theme', dark: 'Dark', light: 'Light',
     unavailable: 'No translation; opens the home page',
+    postNavigation: 'More writing', previousPost: 'Previous post', nextPost: 'Next post',
+    readingTime: (minutes: number) => `${minutes} min read`,
   },
   es: {
     home: 'Inicio', blog: 'Escritos', pages: 'Páginas', tools: 'Herramientas', authors: 'Autores', about: 'Acerca de',
@@ -15,6 +17,8 @@ export const messages = {
     by: 'Por', siteDescription: 'Cobollatin',
     localeLabel: 'Idioma', themeLabel: 'Cambiar tema', dark: 'Oscuro', light: 'Claro',
     unavailable: 'Sin traducción; abre la página de inicio',
+    postNavigation: 'Más escritos', previousPost: 'Escrito anterior', nextPost: 'Escrito siguiente',
+    readingTime: (minutes: number) => `${minutes} min de lectura`,
   },
 } as const;
 

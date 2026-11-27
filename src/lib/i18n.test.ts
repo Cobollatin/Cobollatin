@@ -24,3 +24,14 @@ describe('locale routes', () => {
   it('falls back to English for unsupported preferences', () =>
     expect(preferredLocale(['fr-FR'], 'fr')).toBe('en'));
 });
+
+describe('post labels', () => {
+  it('localizes reading time', () => {
+    expect(messages.en.readingTime(4)).toBe('4 min read');
+    expect(messages.es.readingTime(4)).toBe('4 min de lectura');
+  });
+  it('localizes previous/next navigation', () => {
+    expect([messages.en.postNavigation, messages.en.previousPost, messages.en.nextPost]).toEqual(['More writing', 'Previous post', 'Next post']);
+    expect([messages.es.postNavigation, messages.es.previousPost, messages.es.nextPost]).toEqual(['Más escritos', 'Escrito anterior', 'Escrito siguiente']);
+  });
+});

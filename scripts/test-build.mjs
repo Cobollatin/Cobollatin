@@ -155,6 +155,23 @@ try {
   assert(!existsSync(join(root, 'dist/en/blog/draft-fixture/index.html')));
   assert.doesNotMatch(page('en/blog'), /Draft fixture/);
   assert.doesNotMatch(page('en'), /Draft fixture/);
+  for (const [path, minutes] of [['en/blog/route-fixture', '1 min read'], ['es/blog/ruta-fixture', '1 min de lectura']]) {
+    assert(page(path).includes(`<span class="reading-time">${minutes}</span>`), `${path} reading time`);
+    assert(page(path.replace(/\/[^/]+$/, '')).includes(`<span class="reading-time">${minutes}</span>`), `${path} index reading time`);
+  }
+  assert.match(page('en/blog/route-fixture'), /href="\/en\/authors\/fixture-author\/"[^>]*>Fixture Author<\/a>/);
+  assert.match(page('es/blog/ruta-fixture'), /href="\/es\/authors\/fixture-author\/"[^>]*>Fixture Author<\/a>/);
+  assert.match(page('en/blog/corpuslens'), /href="\/en\/authors\/adrian-marquina\/"[^>]*>Adrian Marquina<\/a>/);
+  const postNav = (path) => page(path).match(/<nav class="post-nav" aria-label="([^"]+)">([\s\S]*?)<\/nav>/);
+  const navLinks = (path) => [...postNav(path)[2].matchAll(/<a [^>]*href="([^"]+)" rel="(prev|next)"><span>([^<]+)<\/span>/g)].map((m) => [m[2], m[1], m[3]]);
+  assert.equal(postNav('en/blog/route-fixture')[1], 'More writing');
+  assert.deepEqual(navLinks('en/blog/route-fixture'), [['next', '/en/blog/english-only-fixture/', 'Next post']]);
+  assert.deepEqual(navLinks('en/blog/english-only-fixture'), [['prev', '/en/blog/route-fixture/', 'Previous post'], ['next', '/en/blog/corpuslens/', 'Next post']]);
+  assert.equal(postNav('es/blog/ruta-fixture')[1], 'Más escritos');
+  assert.deepEqual(navLinks('es/blog/ruta-fixture'), [['next', '/es/blog/corpuslens/', 'Escrito siguiente']]);
+  assert.deepEqual(navLinks('es/blog/corpuslens'), [['prev', '/es/blog/ruta-fixture/', 'Escrito anterior'], ['next', '/es/blog/nash-calculator/', 'Escrito siguiente']]);
+  assert.doesNotMatch(postNav('es/blog/corpuslens')[2], /href="\/en\//);
+  assert.doesNotMatch(page('en/blog/english-only-fixture'), /draft-fixture/);
   console.log('Static fixture build: published MDX post/page, author and About routes, navigation, counterpart, home fallback, and draft exclusion passed.');
   const invalid = join(root, 'src/content/posts/en/invalid-author-fixture.mdx');
   assert(!existsSync(invalid), 'Refusing to replace invalid author fixture');
