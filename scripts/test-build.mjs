@@ -32,6 +32,21 @@ try {
   }
   const result = build();
   assert.equal(result.status, 0, `fixture build failed:\n${result.stdout}\n${result.stderr}`);
+  const notFound = readFileSync(join(root, 'dist/404.html'), 'utf8');
+  assert.match(notFound, /<html lang="en" data-theme="dark"[^>]*>/);
+  assert.match(notFound, /Page not found/);
+  assert.match(notFound, /id="theme-toggle"[^>]*aria-pressed="true"/);
+  assert.match(notFound, /cobollatin-theme/);
+  assert.match(notFound, /meta\[name="theme-color"\]/);
+  for (const [locale, labels] of [
+    ['en', ['Writing', 'Tools', 'Authors', 'About']],
+    ['es', ['Escritos', 'Herramientas', 'Autores', 'Acerca de']],
+  ]) {
+    assert(notFound.includes(`href="/${locale}/"`));
+    for (const [index, section] of ['blog', 'tools', 'authors', 'about'].entries()) {
+      assert.match(notFound, new RegExp(`href="/${locale}/${section}/"[^>]*><span[^>]*>${labels[index]}</span>`));
+    }
+  }
   assert.match(page('en/blog/route-fixture'), /Published <strong>MDX<\/strong> fixture/);
   assert.match(page('es/blog/ruta-fixture'), /Contenido <strong>MDX<\/strong> publicado/);
   assert.match(page('es/blog/ruta-fixture'), /<meta charset="utf-8"/);
