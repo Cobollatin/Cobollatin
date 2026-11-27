@@ -20,6 +20,25 @@ function build() {
   });
 }
 function page(path) { return readFileSync(join(root, 'dist', path, 'index.html'), 'utf8'); }
+function stylesheets(html) {
+  const hrefs = [...html.matchAll(/<link rel="stylesheet" href="(\/[^"]+\.css)"/g)].map((match) => match[1]);
+  const inline = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1]);
+  return [...hrefs.map((href) => readFileSync(join(root, 'dist', href), 'utf8')), ...inline].join('\n');
+}
+function mediaBlock(css, width) {
+  const start = css.search(new RegExp(String.raw`@media\s*\((?:max-width:\s*${width}px|width\s*<=\s*${width}px)\)\s*\{`));
+  if (start < 0) return undefined;
+  let depth = 0;
+  for (let i = css.indexOf('{', start); i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}' && --depth === 0) return css.slice(css.indexOf('{', start) + 1, i);
+  }
+  return undefined;
+}
+function rule(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, String.raw`\s*`);
+  return css.match(new RegExp(String.raw`(?:^|[},])\s*${escaped}\s*\{([^}]*)\}`))?.[1];
+}
 
 try {
   for (const [path, body] of fixtures) {
@@ -47,7 +66,7 @@ try {
   ]) {
     const home = page(locale);
     const about = page(`${locale}/about`);
-    const nav = home.match(/<nav aria-label="[^"]+">([\s\S]*?)<\/nav>/)?.[1];
+    const nav = home.match(/<nav class="site-nav" aria-label="[^"]+">([\s\S]*?)<\/nav>/)?.[1];
     const directory = home.match(/<nav class="home-directory"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
     assert(nav, `${locale} header navigation missing`);
     assert(directory, `${locale} home directory missing`);
@@ -69,6 +88,33 @@ try {
     assert.doesNotMatch(about, /publishing space|project directory|espacio de publicación|directorio de proyectos/i);
     assert.match(about, new RegExp(`href="/${locale}/about/" aria-current="page"`));
   }
+  const css = stylesheets(page('en'));
+  assert.equal(stylesheets(page('es/blog')), css, 'header stylesheet differs between pages');
+  const mobile = mediaBlock(css, 480);
+  assert(mobile, 'mobile (<=480px) header media query missing');
+  const mobileHeader = rule(mobile, '.site-header');
+  assert.match(mobileHeader ?? '', /display:\s*grid/);
+  assert.match(mobileHeader ?? '', /grid-template-areas:\s*"brand controls"\s*"nav nav"/);
+  const mobileNav = rule(mobile, '.site-header .site-nav');
+  assert.match(mobileNav ?? '', /grid-area:\s*nav/);
+  assert.match(mobileNav ?? '', /flex-wrap:\s*wrap/);
+  assert.match(mobileNav ?? '', /overflow:\s*visible/);
+  assert.match(rule(mobile, '.site-header .site-nav a') ?? '', /min-height:\s*44px/);
+  assert.match(rule(mobile, '.header-controls') ?? '', /grid-area:\s*controls/);
+  assert.match(rule(mobile, '.locale-control select,.theme-toggle') ?? rule(mobile, '.locale-control select, .theme-toggle') ?? '', /min-height:\s*44px/);
+  assert.match(rule(mobile, '.site-header .site-nav a[aria-current="page"]') ?? rule(mobile, '.site-header .site-nav a[aria-current=page]') ?? '', /text-decoration/);
+  assert.match(rule(css, ':focus-visible') ?? '', /outline:\s*2px solid var\(--focus\)/);
+  assert.match(rule(css, ':focus:not(:focus-visible)') ?? '', /outline:\s*none/);
+  assert.match(css, /\.site-nav a:focus-visible\s*,\s*\.brand:focus-visible/);
+  assert.match(css, /\.locale-control select:focus-visible\s*,\s*\.theme-toggle:focus-visible\s*\{[^}]*border-color:\s*var\(--interactive-line\)/);
+  for (const locale of ['en', 'es']) {
+    const html = page(locale);
+    assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1"/);
+    assert.match(html, /<a class="skip" href="#main">/);
+    assert.match(html, /<main id="main">/);
+    assert.match(html, /<button class="theme-toggle"[^>]*aria-label="[^"]+"/);
+  }
+  console.log('Static fixture build: mobile header layout (<=480px) and focus-visible styles passed.');
   assert.match(page('en/authors'), /Fixture Author/);
   assert.match(page('es/authors'), /Fixture Author/);
   assert.match(page('en/authors'), /src="\/authors\/fixture\.svg"/);
