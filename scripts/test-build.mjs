@@ -8,7 +8,7 @@ const fixtures = new Map([
   ['src/content/authors/fixture-author.json', '{"name":"Fixture Author","picture":"/authors/fixture.svg","links":[{"label":"Portfolio","url":"https://example.org"}]}\n'],
   ['public/authors/fixture.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#525252"/></svg>\n'],
   ['src/content/posts/en/route-fixture.mdx', `---\ntitle: Route fixture\ndescription: Synthetic route test.\npublishedAt: 2026-01-01\nlocale: en\nauthors: [fixture-author]\ntranslationKey: route-fixture\n---\n\nPublished **MDX** fixture.\n`],
-  ['src/content/posts/es/ruta-fixture.mdx', `---\ntitle: Prueba de ruta\ndescription: Prueba sintética.\npublishedAt: 2026-01-01\nlocale: es\nauthors: [fixture-author]\ntranslationKey: route-fixture\n---\n\nContenido **MDX** publicado.\n`],
+  ['src/content/posts/es/ruta-fixture.mdx', `---\ntitle: Prueba de ruta\ndescription: Prueba sintética.\npublishedAt: 2026-01-01\nlocale: es\nauthors: [fixture-author]\ntranslationKey: route-fixture\n---\n\nContenido **MDX** publicado. ¿El pingüino pidió más café en el menú del año? ¡Sí!\n`],
   ['src/content/posts/en/english-only-fixture.mdx', `---\ntitle: English only fixture\ndescription: Fallback test.\npublishedAt: 2026-01-02\nlocale: en\nauthors: [fixture-author]\n---\n\nEnglish fallback fixture.\n`],
   ['src/content/pages/en/page-fixture.mdx', `---\ntitle: Page fixture\ndescription: Synthetic page test.\nlocale: en\nauthors: [fixture-author]\n---\n\nPublished **page** fixture.\n`],
   ['src/content/posts/en/draft-fixture.mdx', `---\ntitle: Draft fixture\ndescription: Exclusion test.\npublishedAt: 2026-01-01\nlocale: en\nauthors: [sample]\ndraft: true\n---\n\nThis must stay unpublished.\n`],
@@ -19,7 +19,9 @@ function build() {
     cwd: root, encoding: 'utf8', timeout: 120_000,
   });
 }
-function page(path) { return readFileSync(join(root, 'dist', path, 'index.html'), 'utf8'); }
+function page(path) {
+  return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(join(root, 'dist', path, 'index.html')));
+}
 
 try {
   for (const [path, body] of fixtures) {
@@ -32,6 +34,8 @@ try {
   assert.equal(result.status, 0, `fixture build failed:\n${result.stdout}\n${result.stderr}`);
   assert.match(page('en/blog/route-fixture'), /Published <strong>MDX<\/strong> fixture/);
   assert.match(page('es/blog/ruta-fixture'), /Contenido <strong>MDX<\/strong> publicado/);
+  assert.match(page('es/blog/ruta-fixture'), /<meta charset="utf-8"/);
+  assert.match(page('es/blog/ruta-fixture'), /¿El pingüino pidió más café en el menú del año\? ¡Sí!/);
   assert.match(page('en/blog/route-fixture'), /value="\/es\/blog\/ruta-fixture\/"/);
   assert.match(page('en/pages/page-fixture'), /value="\/es\/"/);
   assert.match(page('en/pages/page-fixture'), /No translation; opens the home page/);
