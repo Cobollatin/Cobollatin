@@ -10,12 +10,18 @@ interface Props {
 }
 const { locale, title, description, alternatePaths = {} } = Astro.props;
 const t = messages[locale];
+const pageTitle = title === t.home ? 'Cobollatin' : `${title} · Cobollatin`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
+const hasAlternates = Object.keys(alternatePaths).length > 0;
 const targets = locales.map((choice) => ({
   locale: choice,
-  path: alternatePaths[choice] ?? (Object.keys(alternatePaths).length ? localePath(choice) : switchLocale(Astro.url.pathname, choice)),
-  fallback: choice !== locale && !alternatePaths[choice] && Boolean(Object.keys(alternatePaths).length),
+  path: alternatePaths[choice] ?? (hasAlternates ? localePath(choice) : switchLocale(Astro.url.pathname, choice)),
+  fallback: choice !== locale && !alternatePaths[choice] && hasAlternates,
 }));
+const alternates = hasAlternates
+  ? locales.flatMap((choice) => alternatePaths[choice] ? [{ locale: choice, path: alternatePaths[choice] }] : [])
+  : targets.map(({ locale, path }) => ({ locale, path }));
+const defaultPath = alternates.find((target) => target.locale === 'en')?.path ?? Astro.url.pathname;
 ---
 <!doctype html>
 <html lang={locale} data-theme="dark">
@@ -25,7 +31,17 @@ const targets = locales.map((choice) => ({
     <meta name="theme-color" content="#161616" />
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
-    <title>{title === t.home ? 'Cobollatin' : `${title} · Cobollatin`}</title>
+    {Astro.site && alternates.map((target) => <link rel="alternate" hreflang={target.locale} href={new URL(target.path, Astro.site).toString()} />)}
+    {Astro.site && <link rel="alternate" hreflang="x-default" href={new URL(defaultPath, Astro.site).toString()} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content={locale === 'es' ? 'es_ES' : 'en_US'} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <title>{pageTitle}</title>
     <script is:inline>
       try { if (localStorage.getItem('cobollatin-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#161616');
