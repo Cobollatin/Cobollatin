@@ -22,6 +22,7 @@ function build() {
 function page(path) {
   return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(join(root, 'dist', path, 'index.html')));
 }
+function feed(locale) { return readFileSync(join(root, 'dist', locale, 'rss.xml'), 'utf8'); }
 
 try {
   for (const [path, body] of fixtures) {
@@ -57,6 +58,21 @@ try {
   assert.match(page('en/blog'), /Route fixture/);
   assert.match(page('en/pages'), /Page fixture/);
   assert.match(page('en'), /Nash Calculator: finding best responses in a payoff matrix/);
+  for (const [locale, other, title, fixtureTitle, fixtureSlug] of [
+    ['en', 'es', 'Writing', 'Route fixture', 'route-fixture'],
+    ['es', 'en', 'Escritos', 'Prueba de ruta', 'ruta-fixture'],
+  ]) {
+    const xml = feed(locale);
+    assert.match(xml, /<rss version="2\.0">/);
+    assert(xml.includes(`<title>Cobollatin — ${title}</title>`));
+    assert(xml.includes(`<language>${locale}</language>`));
+    assert(xml.includes(`<link>https://www.cobollatin.com/${locale}/blog/${fixtureSlug}/</link>`));
+    assert(xml.includes(`<title>${fixtureTitle}</title>`));
+    assert(!xml.includes('Draft fixture'));
+    assert(!xml.includes(other === 'es' ? 'Prueba de ruta' : 'Route fixture'));
+    assert(page(locale).includes(`rel="alternate" type="application/rss+xml" title="Cobollatin — ${title}" href="/${locale}/rss.xml"`));
+    assert(page(`${locale}/blog/${fixtureSlug}`).includes(`href="/${locale}/rss.xml"`));
+  }
   assert.match(page('en/blog'), /Python to MIPS Compiler: from a small language to assembly/);
   assert.match(page('en'), /href="\/en\/authors\/"[^>]*><span>Authors<\/span>/);
   assert.match(page('es'), /href="\/es\/authors\/"[^>]*><span>Autores<\/span>/);
