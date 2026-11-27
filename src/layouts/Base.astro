@@ -25,6 +25,7 @@ const targets = locales.map((choice) => ({
     <meta name="theme-color" content="#161616" />
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="alternate" type="application/rss+xml" title={locale === 'es' ? 'Cobollatin — Escritos' : 'Cobollatin — Writing'} href={localePath(locale, 'rss.xml')} />
     <title>{title === t.home ? 'Cobollatin' : `${title} · Cobollatin`}</title>
     <script is:inline>
       try { if (localStorage.getItem('cobollatin-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
