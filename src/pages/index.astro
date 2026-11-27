@@ -1,5 +1,5 @@
 ---
-import { localePath } from '../lib/i18n';
+import { localePath, messages } from '../lib/i18n';
 ---
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -7,6 +7,7 @@ import { localePath } from '../lib/i18n';
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#161616" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="description" content={messages.en.siteDescription} />
     <title>Cobollatin</title>
     <script is:inline>try { if (localStorage.getItem('cobollatin-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {} document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'light' ? '#ffffff' : '#161616');</script>
     <script is:inline>
@@ -22,7 +23,7 @@ import { localePath } from '../lib/i18n';
       }
       window.location.replace(`/${selected}/`);
     </script>
-    <style>html{background:#161616;color:#f4f4f4;font-family:system-ui}html[data-theme=light]{background:#ffffff;color:#161616}body{min-height:80vh;display:grid;place-content:center;margin:0;padding:2rem}a{color:#78a9ff}a:focus-visible{outline:2px solid #ffffff;outline-offset:4px}html[data-theme=light] a{color:#0f62fe}html[data-theme=light] a:focus-visible{outline-color:#0f62fe}</style>
+    <style>html{background:#161616;color:#f4f4f4;font-family:system-ui}html[data-theme=light]{background:#ffffff;color:#161616}body{min-height:80vh;display:grid;place-content:center;margin:0;padding:2rem}h1{margin:0;font-size:1rem;font-weight:400}a{color:#78a9ff}.skip{position:absolute;left:-9999px;top:1rem}.skip:focus{left:1rem}a:focus-visible{outline:2px solid #ffffff;outline-offset:4px}html[data-theme=light] a{color:#0f62fe}html[data-theme=light] a:focus-visible{outline-color:#0f62fe}</style>
   </head>
-  <body><a href={localePath('en')}>Cobollatin</a></body>
+  <body><a class="skip" href="#main">Skip to content</a><main id="main"><h1><a href={localePath('en')}>Cobollatin</a></h1></main></body>
 </html>
