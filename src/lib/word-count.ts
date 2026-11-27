@@ -5,3 +5,9 @@ export function countText(text: string): { words: number; characters: number } {
     characters: Array.from(text).length,
   };
 }
+
+export const WORDS_PER_MINUTE = 200;
+
+export function readingMinutes(text: string, wordsPerMinute = WORDS_PER_MINUTE): number {
+  return Math.max(1, Math.ceil(countText(text).words / wordsPerMinute));
+}
