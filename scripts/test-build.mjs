@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { auditDist } from './check-dist.mjs';
 
 const root = process.cwd();
 const site = 'https://www.cobollatin.com';
@@ -303,6 +305,28 @@ try {
   assert.deepEqual(person.sameAs, ['https://example.org']);
   assert.equal(jsonLd('en/authors/adrian-marquina')[0].name, 'Adrian Marquina');
   for (const path of ['en', 'en/blog', 'en/authors', 'en/about']) assert.equal(jsonLd(path).length, 0, `${path} has no JSON-LD`);
+  const audit = auditDist(join(root, 'dist'));
+  assert(audit.pages >= 20 && audit.links > 0, `dist audit saw ${audit.pages} pages, ${audit.links} links`);
+  assert.deepEqual(audit.violations, [], 'dist audit violations');
+  console.log(`Dist audit: ${audit.pages} pages, ${audit.links} internal links, 0 violations.`);
+  const bad = mkdtempSync(join(tmpdir(), 'check-dist-'));
+  try {
+    const head = '<meta name="description" content="d"><title>T</title>';
+    const body = '<a class="skip" href="#main">Skip</a><main id="main"><h1>H</h1>';
+    const pages = {
+      'ok/index.html': `<html lang="en"><head>${head}</head><body>${body}<a href="/missing/">x</a><a href="/ok/#nowhere">y</a><a href="#main">top</a><img src="/ok/"><a href="https://e.org" target="_blank">e</a><a href="https://e.org" target="_blank" rel="noopener">fine</a></main></body></html>`,
+      'bare/index.html': '<html><head><title> </title></head><body><a href="/ok/">first</a><a class="skip" href="#content">Skip</a><main><h1>A</h1><h1>B</h1></main></body></html>',
+      'noskip/index.html': `<html lang="en"><head>${head}<script>"<h1>"</script></head><body><main id="main"><!-- <h1> --></main></body></html>`,
+    };
+    for (const [path, html] of Object.entries(pages)) { mkdirSync(join(bad, path, '..'), { recursive: true }); writeFileSync(join(bad, path), html); }
+    const rules = (page) => auditDist(bad).violations.filter((v) => v.page === page).map((v) => v.rule).sort();
+    assert.deepEqual(rules('ok/index.html'), ['broken-link', 'broken-link', 'img-alt', 'noopener']);
+    assert.deepEqual(rules('bare/index.html'), ['broken-link', 'html-lang', 'main-landmark', 'meta-description', 'single-h1', 'skip-link', 'skip-link', 'title']);
+    assert.deepEqual(rules('noskip/index.html'), ['single-h1', 'skip-link']);
+  } finally {
+    rmSync(bad, { recursive: true, force: true });
+  }
+  console.log('Dist audit: synthetic violations detected for every rule.');
   console.log('Static fixture build: published MDX post/page, author and About routes, navigation, counterpart, home fallback, and draft exclusion passed.');
   const invalid = join(root, 'src/content/posts/en/invalid-author-fixture.mdx');
   assert(!existsSync(invalid), 'Refusing to replace invalid author fixture');
