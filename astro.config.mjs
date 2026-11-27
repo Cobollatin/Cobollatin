@@ -1,10 +1,10 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 
-const site = process.env.PUBLIC_SITE_URL?.trim();
+const site = process.env.PUBLIC_SITE_URL?.trim() || 'https://www.cobollatin.com';
 
 export default defineConfig({
-  ...(site ? { site } : {}),
+  site,
   output: 'static',
   integrations: [mdx()],
   i18n: {

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const root = process.cwd();
+const site = 'https://www.cobollatin.com';
 const fixtures = new Map([
   ['src/content/authors/fixture-author.json', '{"name":"Fixture Author","picture":"/authors/fixture.svg","links":[{"label":"Portfolio","url":"https://example.org"}]}\n'],
   ['public/authors/fixture.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#525252"/></svg>\n'],
@@ -17,6 +18,7 @@ const fixtures = new Map([
 function build() {
   return spawnSync(process.execPath, ['node_modules/astro/bin/astro.mjs', 'build'], {
     cwd: root, encoding: 'utf8', timeout: 120_000,
+    env: { ...process.env, PUBLIC_SITE_URL: site },
   });
 }
 function page(path) {
@@ -48,6 +50,29 @@ try {
       assert.match(notFound, new RegExp(`href="/${locale}/${section}/"[^>]*><span[^>]*>${labels[index]}</span>`));
     }
   }
+  const postHead = page('en/blog/route-fixture').split('</head>')[0];
+  assert(postHead.includes(`<link rel="canonical" href="${site}/en/blog/route-fixture/"`));
+  assert(postHead.includes(`<link rel="alternate" hreflang="en" href="${site}/en/blog/route-fixture/"`));
+  assert(postHead.includes(`<link rel="alternate" hreflang="es" href="${site}/es/blog/ruta-fixture/"`));
+  assert(postHead.includes(`<link rel="alternate" hreflang="x-default" href="${site}/en/blog/route-fixture/"`));
+  assert(postHead.includes('<meta property="og:title" content="Route fixture · Cobollatin"'));
+  assert(postHead.includes(`<meta property="og:url" content="${site}/en/blog/route-fixture/"`));
+  assert(postHead.includes('<meta property="og:description" content="Synthetic route test."'));
+  assert(postHead.includes('<meta name="twitter:card" content="summary"'));
+  assert(postHead.includes('<meta name="twitter:title" content="Route fixture · Cobollatin"'));
+  assert(postHead.includes('<meta name="twitter:description" content="Synthetic route test."'));
+  const englishOnlyHead = page('en/blog/english-only-fixture').split('</head>')[0];
+  assert(!englishOnlyHead.includes('hreflang="es"'));
+  assert(englishOnlyHead.includes(`hreflang="x-default" href="${site}/en/blog/english-only-fixture/"`));
+  const sitemap = readFileSync(join(root, 'dist/sitemap.xml'), 'utf8');
+  const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.equal(sitemapUrls.length, new Set(sitemapUrls).size);
+  for (const path of ['/en/', '/es/', '/en/about/', '/es/tools/', '/en/authors/adrian-marquina/', '/es/authors/fixture-author/', '/en/blog/route-fixture/', '/es/blog/ruta-fixture/']) {
+    assert(sitemapUrls.includes(`${site}${path}`), `Sitemap missing ${path}`);
+  }
+  assert(!sitemapUrls.some((url) => url.includes('/pages/') || url.endsWith('/pages/') || url.includes('draft-fixture') || url.includes('/authors/sample/')));
+  assert(readFileSync(join(root, 'dist/robots.txt'), 'utf8').includes(`Sitemap: ${site}/sitemap.xml`));
   assert.match(page('en/blog/route-fixture'), /Published <strong>MDX<\/strong> fixture/);
   assert.match(page('es/blog/ruta-fixture'), /Contenido <strong>MDX<\/strong> publicado/);
   assert.match(page('es/blog/ruta-fixture'), /<meta charset="utf-8"/);
