@@ -5,6 +5,7 @@ import { localePath, type Locale, messages } from '../../../lib/i18n';
 import { entrySlug, publishedPosts, translatedPath, type Post } from '../../../lib/posts';
 import { adjacentEntries } from '../../../lib/content-routes';
 import { readingMinutes } from '../../../lib/word-count';
+import { absoluteUrl, blogPostingJsonLd } from '../../../lib/json-ld';
 
 export async function getStaticPaths() {
   const posts = await publishedPosts();
@@ -21,8 +22,17 @@ const alternatePaths = {
   en: locale === 'en' ? Astro.url.pathname : translatedPath(post, posts, 'blog', 'en'),
   es: locale === 'es' ? Astro.url.pathname : translatedPath(post, posts, 'blog', 'es'),
 };
+const jsonLd = blogPostingJsonLd({
+  headline: post.data.title,
+  description: post.data.description,
+  url: absoluteUrl(Astro.url.pathname, Astro.site),
+  inLanguage: locale,
+  datePublished: post.data.publishedAt,
+  dateModified: post.data.updatedAt,
+  authors: authors.map((author) => ({ name: author.data.name, url: author.data.draft ? undefined : absoluteUrl(localePath(locale, `authors/${author.id}/`), Astro.site) })),
+});
 ---
-<Base locale={locale} title={post.data.title} description={post.data.description} alternatePaths={alternatePaths}>
+<Base locale={locale} title={post.data.title} description={post.data.description} alternatePaths={alternatePaths} jsonLd={jsonLd}>
   <article class="page"><p class="eyebrow"><a href={localePath(locale, 'blog/')}>{t.blog}</a></p><h1>{post.data.title}</h1>
     <p class="lead">{post.data.description}</p>
     <p class="meta"><time datetime={post.data.publishedAt.toISOString()}>{new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(post.data.publishedAt)}</time> · <span class="reading-time">{t.readingTime(readingMinutes(post.body ?? ''))}</span> · {t.by} {authors.map((author, i) => <>{i > 0 && ', '}{author.data.draft ? author.data.name : <a class="author-link" href={localePath(locale, `authors/${author.id}/`)}>{author.data.name}</a>}</>)}</p>

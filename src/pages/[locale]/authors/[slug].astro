@@ -4,6 +4,7 @@ import Base from '../../../layouts/Base.astro';
 import { locales, messages, localePath, type Locale } from '../../../lib/i18n';
 import { authorContent, entrySlug, publishedAuthors, publishedPages, publishedPosts, type AuthoredPage, type Post } from '../../../lib/posts';
 import { tools, toolHref } from '../../../lib/tools';
+import { absoluteUrl, personJsonLd } from '../../../lib/json-ld';
 
 export async function getStaticPaths() {
   const authors = await publishedAuthors();
@@ -16,8 +17,15 @@ const t = messages[locale];
 const posts = authorContent(await publishedPosts(), author.id, locale);
 const pages = authorContent(await publishedPages(), author.id, locale);
 const authoredTools = tools.filter((tool) => tool.authors?.includes(author.id));
+const jsonLd = personJsonLd({
+  name: author.data.name,
+  url: absoluteUrl(Astro.url.pathname, Astro.site),
+  description: author.data.bio,
+  image: author.data.picture && absoluteUrl(author.data.picture, Astro.site),
+  sameAs: [author.data.website, ...(author.data.links?.map((link) => link.url) ?? [])].filter((url): url is string => Boolean(url)),
+});
 ---
-<Base locale={locale} title={author.data.name} description={author.data.bio ?? author.data.name}>
+<Base locale={locale} title={author.data.name} description={author.data.bio ?? author.data.name} jsonLd={jsonLd}>
   <article class="page">
     <p class="eyebrow"><a href={localePath(locale, 'authors/')}>{t.authors}</a></p>
     <div class="author-profile-heading">

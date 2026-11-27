@@ -172,6 +172,31 @@ try {
   assert.deepEqual(navLinks('es/blog/corpuslens'), [['prev', '/es/blog/ruta-fixture/', 'Escrito anterior'], ['next', '/es/blog/nash-calculator/', 'Escrito siguiente']]);
   assert.doesNotMatch(postNav('es/blog/corpuslens')[2], /href="\/en\//);
   assert.doesNotMatch(page('en/blog/english-only-fixture'), /draft-fixture/);
+  const jsonLd = (path) => [...page(path).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  assert(existsSync(join(root, 'dist/favicon.svg')), 'favicon.svg missing from dist');
+  for (const path of ['en', 'es/about', 'en/blog/route-fixture', 'en/authors/adrian-marquina']) {
+    assert(page(path).includes('<link rel="icon" href="/favicon.svg" type="image/svg+xml">'), `${path} favicon link`);
+  }
+  assert(readFileSync(join(root, 'dist/index.html'), 'utf8').includes('<link rel="icon" href="/favicon.svg" type="image/svg+xml">'), 'root favicon link');
+  const [posting, ...extraPosting] = jsonLd('en/blog/route-fixture');
+  assert.equal(extraPosting.length, 0);
+  assert.equal(posting['@context'], 'https://schema.org');
+  assert.equal(posting['@type'], 'BlogPosting');
+  assert.equal(posting.headline, 'Route fixture');
+  assert.equal(posting.description, 'Synthetic route test.');
+  assert.equal(posting.inLanguage, 'en');
+  assert.equal(posting.datePublished, '2026-01-01T00:00:00.000Z');
+  assert.match(posting.url, /\/en\/blog\/route-fixture\/$/);
+  assert.deepEqual(posting.author.map((a) => [a['@type'], a.name]), [['Person', 'Fixture Author']]);
+  assert.match(posting.author[0].url, /\/en\/authors\/fixture-author\/$/);
+  assert.equal(jsonLd('es/blog/ruta-fixture')[0].inLanguage, 'es');
+  const [person] = jsonLd('en/authors/fixture-author');
+  assert.equal(person['@type'], 'Person');
+  assert.equal(person.name, 'Fixture Author');
+  assert.match(person.image, /\/authors\/fixture\.svg$/);
+  assert.deepEqual(person.sameAs, ['https://example.org']);
+  assert.equal(jsonLd('en/authors/adrian-marquina')[0].name, 'Adrian Marquina');
+  for (const path of ['en', 'en/blog', 'en/authors', 'en/about']) assert.equal(jsonLd(path).length, 0, `${path} has no JSON-LD`);
   console.log('Static fixture build: published MDX post/page, author and About routes, navigation, counterpart, home fallback, and draft exclusion passed.');
   const invalid = join(root, 'src/content/posts/en/invalid-author-fixture.mdx');
   assert(!existsSync(invalid), 'Refusing to replace invalid author fixture');
